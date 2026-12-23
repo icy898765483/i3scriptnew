@@ -338,6 +338,11 @@ config.load_autoconfig()
 c.fonts.default_family = 'JetBrains Mono'
 c.fonts.default_size = '10pt'
 
+# Qwant as search engine and homepage
+c.url.searchengines = {'DEFAULT': 'https://www.qwant.com/?q={}'}
+c.url.start_pages = ['https://www.qwant.com']
+c.url.default_page = 'https://www.qwant.com'
+
 # colemak movement: a r s d = left down up right
 config.bind('a', 'scroll left')
 config.bind('r', 'scroll down')
