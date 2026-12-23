@@ -52,7 +52,7 @@ read -r GPU_CHOICE
 
 # --- VIM (OPTIONAL) ---
 echo "-------------------------------------------------------"
-echo "Install vim with Colemak movement keys (a r s d)? [y/N]"
+echo "Install vim with Colemak movement keys (a r s t)? [y/N]"
 echo "-------------------------------------------------------"
 read -r VIM_CHOICE
 
@@ -64,7 +64,7 @@ read -r DEV_CHOICE
 
 # --- QUTEBROWSER (OPTIONAL) ---
 echo "-------------------------------------------------------"
-echo "Install qutebrowser with Colemak movement keys (a r s d)? [y/N]"
+echo "Install qutebrowser with Colemak movement keys (a r s t)? [y/N]"
 echo "-------------------------------------------------------"
 read -r QUTE_CHOICE
 
@@ -299,38 +299,38 @@ bar {
 }
 EOF
 
-# --- VIM CONFIG (Colemak movement: a=left r=down s=up d=right) ---
+# --- VIM CONFIG (Colemak movement: a=left r=down s=up t=right) ---
 # The displaced commands are swapped onto h/j/k/l so nothing is lost:
-#   a (append) -> h, r (replace) -> j, s (substitute) -> k, d (delete) -> l
+#   a (append) -> h, r (replace) -> j, s (substitute) -> k, t (till) -> l
 case $VIM_CHOICE in
     [Yy]*)
-        if ! grep -q "colemak movement" "$USER_HOME/.vimrc" 2>/dev/null; then
+        if ! grep -q "colemak movement: a r s t" "$USER_HOME/.vimrc" 2>/dev/null; then
             cat <<'EOF' >> "$USER_HOME/.vimrc"
-" colemak movement: a r s d = left down up right
+" colemak movement: a r s t = left down up right
 noremap a h
 noremap r j
 noremap s k
-noremap d l
+noremap t l
 noremap h a
 noremap j r
 noremap k s
-noremap l d
+noremap l t
 EOF
         fi
         chown "$TARGET_USER:$USER_GROUP" "$USER_HOME/.vimrc"
         ;;
 esac
 
-# --- QUTEBROWSER CONFIG (Colemak movement: a=left r=down s=up d=right) ---
-# The displaced defaults move onto h/j/k/l so nothing is lost:
-#   r (reload) -> j, d (tab-close) -> l, s-prefix (ss/sl/sk/sf) -> k-prefix,
-#   a-prefix (ad: cancel download) -> h-prefix
+# --- QUTEBROWSER CONFIG (Colemak movement: a=left r=down s=up t=right) ---
+# The first letter of every default key is swapped (a<->h, r<->j, s<->k, t<->l),
+# so scrolling lands on a/r/s/t and each displaced default (reload, tab-close,
+# the settings prefix, ...) moves onto the matching h/j/k/l key.
 case $QUTE_CHOICE in
     [Yy]*)
         QUTE_DIR="$USER_HOME/.config/qutebrowser"
         QUTE_CONF="$QUTE_DIR/config.py"
         mkdir -p "$QUTE_DIR"
-        if ! grep -q "colemak movement" "$QUTE_CONF" 2>/dev/null; then
+        if ! grep -q "colemak movement: a r s t" "$QUTE_CONF" 2>/dev/null; then
             [ -f "$QUTE_CONF" ] && mv "$QUTE_CONF" "$QUTE_CONF.bak"
             cat <<'EOF' > "$QUTE_CONF"
 config.load_autoconfig()
@@ -343,29 +343,15 @@ c.url.searchengines = {'DEFAULT': 'https://www.qwant.com/?q={}'}
 c.url.start_pages = ['https://www.qwant.com']
 c.url.default_page = 'https://www.qwant.com'
 
-# colemak movement: a r s d = left down up right
-config.bind('a', 'scroll left')
-config.bind('r', 'scroll down')
-config.bind('s', 'scroll up')
-config.bind('d', 'scroll right')
-
-# free up the prefixes the new movement keys would otherwise collide with
-config.unbind('h')
-config.unbind('k')
-config.unbind('ad')
-config.unbind('sf')
-config.unbind('ss')
-config.unbind('sl')
-config.unbind('sk')
-
-# displaced defaults, moved onto h/j/k/l
-config.bind('j', 'reload')
-config.bind('l', 'tab-close')
-config.bind('hd', 'download-cancel')
-config.bind('kf', 'save')
-config.bind('kk', 'cmd-set-text -s :set')
-config.bind('kl', 'cmd-set-text -s :set -t')
-config.bind('ks', 'cmd-set-text -s :bind')
+# colemak movement: a r s t = left down up right
+swap = {'a': 'h', 'h': 'a', 'r': 'j', 'j': 'r',
+        's': 'k', 'k': 's', 't': 'l', 'l': 't'}
+moves = [(key, cmd) for key, cmd in c.bindings.default['normal'].items()
+         if key[0] in swap]
+for key, cmd in moves:
+    config.unbind(key)
+for key, cmd in moves:
+    config.bind(swap[key[0]] + key[1:], cmd)
 EOF
         fi
         ;;
